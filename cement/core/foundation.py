@@ -1752,9 +1752,13 @@ class App(meta.MetaMixin):
                  exc_type: type[BaseException] | None,
                  exc_value: BaseException | None,
                  exc_traceback: TracebackType | None) -> None:
-        # only close the app if there are no unhandled exceptions
         if exc_type is None:
             self.close()
+        elif exc_type is SystemExit and self._meta.exit_on_close is True:
+            if exc_value is not None and hasattr(exc_value, 'code'):
+                if exc_value.code is None or exc_value.code == 0:
+                    if self.exit_code != 0:
+                        sys.exit(self.exit_code)
 
 
 class TestApp(App):
