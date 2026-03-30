@@ -1044,7 +1044,11 @@ class App(meta.MetaMixin):
         if code is not None:
             assert type(code) is int, \
                 "Invalid exit status code (must be integer)"
-            self.exit_code = code
+            # Only override exit_code if code is non-zero or exit_code is 0
+            # This preserves user-set exit_code when close() is called with 0
+            # Fixes Issue #1186: Python 3.11 exit code handling
+            if code != 0 or self.exit_code == 0:
+                self.exit_code = code
 
         if self._meta.exit_on_close is True:
             sys.exit(self.exit_code)
