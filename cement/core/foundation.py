@@ -1024,6 +1024,16 @@ class App(meta.MetaMixin):
             to.  Note: ``sys.exit()`` will only be called if
             ``App.Meta.exit_on_close==True``.
         """
+        # Capture the exit code early to preserve user-set value through cleanup
+        # Note: Python 3.11 handles exception/exit flow differently, so we need
+        # to determine the final exit code BEFORE any cleanup that might
+        # affect access to self.exit_code or hook behavior that could modify it.
+        if code is not None:
+            assert isinstance(code, int), \
+                "Invalid exit status code (must be integer)"
+            self.exit_code = code
+        final_exit_code = self.exit_code
+
         for res in self.hook.run('pre_close', self):
             pass
 
@@ -1041,13 +1051,8 @@ class App(meta.MetaMixin):
 
         self._unlay_cement()
 
-        if code is not None:
-            assert type(code) is int, \
-                "Invalid exit status code (must be integer)"
-            self.exit_code = code
-
         if self._meta.exit_on_close is True:
-            sys.exit(self.exit_code)
+            sys.exit(final_exit_code)
 
     def render(self, data: Any,
                template: Optional[str] = None,
