@@ -454,6 +454,36 @@ def test_close_with_code():
             app.close('Not An Int')
 
 
+def test_close_preserves_exit_code():
+    """
+    Test that close(code=0) does not override a user-set non-zero exit_code.
+    This is a regression test for Issue #1186.
+    """
+    # Test that user-set exit_code is preserved when close(0) is called
+    with pytest.raises(SystemExit) as e:
+        with TestApp(exit_on_close=True) as app:
+            app.run()
+            app.exit_code = 1  # User sets exit_code to 1
+            app.close(0)  # close(0) should not override user-set exit_code
+    assert e.value.code == 1
+
+    # Test that close(None) preserves user-set exit_code
+    with pytest.raises(SystemExit) as e:
+        with TestApp(exit_on_close=True) as app:
+            app.run()
+            app.exit_code = 2
+            app.close(None)
+    assert e.value.code == 2
+
+    # Test that close() without args preserves user-set exit_code
+    with pytest.raises(SystemExit) as e:
+        with TestApp(exit_on_close=True) as app:
+            app.run()
+            app.exit_code = 3
+            app.close()
+    assert e.value.code == 3
+
+
 def test_core_meta_override():
     defaults = init_defaults('test-app')
     defaults['test-app']['mail_handler'] = 'smtp'
